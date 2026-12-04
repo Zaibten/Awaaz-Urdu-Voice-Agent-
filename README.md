@@ -87,7 +87,7 @@ flowchart LR
    - **The LLM** decides what to say or which tool to call.
    - **Soniox** turns the reply back into speech.
 3. When availability or booking is needed, the LLM calls a tool that reads from or writes to the appointment book, so every answer is grounded in real data.
-4. If the caller speaks while Ayesha is talking, playback stops and the new input is processed immediately.
+4. If the caller interrupts Ayesha mid-sentence, she stops speaking and responds to the new input right away.
 
 ## Tech stack
 
