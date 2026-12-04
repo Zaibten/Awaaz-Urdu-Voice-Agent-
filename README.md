@@ -2,9 +2,9 @@
 
 # Awaaz
 
-### Real-time Urdu voice receptionist for phone calls
+### An AI receptionist that answers your phone in Urdu
 
-Customers call a number. **Ayesha** picks up, finds open slots, and books the appointment, all in natural Urdu conversation.
+Callers speak naturally. **Ayesha** listens, checks the schedule, and books the appointment, with no menus, no hold music and no typing.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![Pipecat](https://img.shields.io/badge/Pipecat-realtime-111827)
@@ -17,24 +17,53 @@ Customers call a number. **Ayesha** picks up, finds open slots, and books the ap
 
 ---
 
-## Overview
+## Table of contents
 
-Awaaz is a compact, working foundation for building voice agents that handle live phone calls. Audio streams end to end through telephony, speech-to-text, an LLM that can call tools, and text-to-speech.
+- [About](#about)
+- [Features](#features)
+- [Sample conversation](#sample-conversation)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Customization](#customization)
+- [Use cases](#use-cases)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Project structure](#project-structure)
+- [Roadmap ideas](#roadmap-ideas)
+- [License](#license)
 
-The demo books appointments for a fictional dental clinic in Karachi. The same architecture fits order confirmations, reminders, lead qualification and support lines.
+## About
 
-## Sample call
+Most small businesses in Pakistan run on phone calls, and most calls are routine: "Is the doctor free tomorrow?", "Can I move my slot?" Awaaz handles that first layer of conversation automatically, in the language callers actually speak.
 
-| Speaker | Line |
-|---|---|
-| **Caller** | Assalam-o-alaikum, kal dentist ka appointment mil sakta hai? |
-| **Ayesha** | Ji bilkul. Kal subah gyarah baje, saarhe gyarah ya dopehar teen baje free hai. Kaun sa time theek rahega? |
-| **Caller** | Gyarah baje. |
-| **Ayesha** | Theek hai. Aap ka naam? |
-| **Caller** | Ali. |
-| **Ayesha** | Ali sahab, kal gyarah baje dental check-up. Confirm kar doon? |
-| **Caller** | Haan. |
-| **Ayesha** | Ho gaya. Kal gyarah baje aap ka appointment confirm hai. Aur kuch? |
+It is a lean, working reference for building **real-time voice agents over a phone line**. Audio flows through telephony, speech recognition, an LLM that can use tools, and speech synthesis, all streamed so replies start quickly and callers can interrupt at any moment.
+
+The included demo is a receptionist for a fictional dental clinic in Karachi. Swap the prompt and the booking logic, and the same foundation serves many other businesses.
+
+## Features
+
+- **Natural Urdu conversation**: understands Urdu and English, including mixed speech, and replies in Urdu.
+- **Tool-driven booking**: the LLM calls `check_availability`, `book_appointment` and `end_call` instead of guessing. It never offers a slot the schedule doesn't have.
+- **Barge-in support**: callers can interrupt mid-sentence and the agent stops and listens, as a human would.
+- **Streaming end to end**: speech recognition, reasoning and voice output overlap to keep latency low.
+- **Two ways to try it**: a browser call page for instant testing, and a Telnyx phone number for real calls.
+- **Live captions**: the browser page shows a running transcript with English translations and a confirmation card when a booking is made.
+- **Easy to extend**: persona, hours, storage and tools each live in one small file.
+- **Testable without API keys**: booking rules and tool handlers have unit tests that run offline.
+
+## Sample conversation
+
+```
+Caller:  Assalam-o-alaikum, kal dentist ka appointment mil sakta hai?
+Ayesha:  Ji bilkul. Kal subah gyarah baje, saarhe gyarah ya dopehar teen baje free hai. Kaun sa time theek rahega?
+Caller:  Gyarah baje.
+Ayesha:  Theek hai. Aap ka naam?
+Caller:  Ali.
+Ayesha:  Ali sahab, kal gyarah baje dental check-up. Confirm kar doon?
+Caller:  Haan.
+Ayesha:  Ho gaya. Kal gyarah baje aap ka appointment confirm hai. Aur kuch?
+```
 
 ## Architecture
 
@@ -49,18 +78,38 @@ flowchart LR
     llm <--> book[(Appointment book)]
 ```
 
-1. A call reaches your Telnyx number. Telnyx requests `/texml`, and the response instructs it to stream call audio to `/ws`.
-2. [Pipecat](https://github.com/pipecat-ai/pipecat) orchestrates the conversation:
-   - **Voice activity detection** detects when the caller stops speaking.
-   - **Soniox** transcribes Urdu and English speech.
-   - **The LLM** decides how to respond.
-   - **Soniox** converts the reply to speech.
-3. The LLM has three tools: `check_availability`, `book_appointment` and `end_call`. It never makes up free slots; it always queries the appointment book.
-4. Callers can interrupt mid-sentence, as on a real call.
+**Call flow**
+
+1. A caller dials your Telnyx number. Telnyx sends a request to `/texml`, and the response tells it to stream the call audio to `/ws`.
+2. [Pipecat](https://github.com/pipecat-ai/pipecat) coordinates the conversation:
+   - **Voice activity detection** works out when the caller has finished speaking.
+   - **Soniox** converts speech to text (Urdu and English).
+   - **The LLM** decides what to say or which tool to call.
+   - **Soniox** turns the reply back into speech.
+3. When availability or booking is needed, the LLM calls a tool that reads from or writes to the appointment book, so every answer is grounded in real data.
+4. If the caller speaks while Ayesha is talking, playback stops and the new input is processed immediately.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Telephony | Telnyx (TeXML + WebSocket media streaming) |
+| Orchestration | Pipecat |
+| Speech-to-text / text-to-speech | Soniox |
+| Language model | OpenAI |
+| Server | Python 3.11+, FastAPI |
+| Testing | pytest |
 
 ## Getting started
 
-**Requirements:** Python 3.11+, a [Soniox](https://soniox.com/) account and an [OpenAI](https://platform.openai.com/) account. [Telnyx](https://telnyx.com/) is needed only for real phone calls.
+**Requirements**
+
+- Python 3.11 or newer
+- A [Soniox](https://soniox.com/) account and API key
+- An [OpenAI](https://platform.openai.com/) account and API key
+- A [Telnyx](https://telnyx.com/) account (only for real phone calls)
+
+**Install**
 
 ```bash
 git clone https://github.com/Saad-Umar/urdu-voice-agent.git
@@ -70,21 +119,23 @@ pip install -r requirements.txt
 cp .env.example .env   # add your API keys
 ```
 
-### Option 1: Browser demo
+On Windows, activate the environment with `.venv\Scripts\activate` instead.
+
+### Option 1: Try it in the browser
 
 ```bash
 python local.py
 ```
 
-Open <http://localhost:7860> and press **Call**. You get the same agent and voice without a phone line, plus a live transcript with English translations and a confirmation card when a booking is made.
+Open <http://localhost:7860> and press **Call**. You get the same agent and voice without a phone line, plus a live transcript with English translations and a confirmation card when a booking is made. This is the fastest way to test changes to the prompt or booking rules.
 
-### Option 2: Phone calls
+### Option 2: Take real phone calls
 
 ```bash
 python server.py
 ```
 
-The server runs on port 8765. Expose it to the internet with a tunnel:
+The server listens on port 8765. Telnyx must be able to reach it over the internet, so for local testing, start a tunnel:
 
 ```bash
 cloudflared tunnel --url http://localhost:8765
@@ -95,21 +146,31 @@ ngrok http 8765
 Then, in the Telnyx portal:
 
 1. Buy a phone number.
-2. Create a TeXML Application with voice URL `https://<your-tunnel-host>/texml` (method: POST).
-3. Assign the number to the application.
+2. Create a **TeXML Application** and set its voice URL to `https://<your-tunnel-host>/texml` with method **POST**.
+3. Assign the number to that application.
 4. Call the number. Ayesha answers.
 
 ## Customization
 
-| What to change | Where |
+| What you want to change | Where to do it |
 |---|---|
 | Business name, persona, rules, greeting | `agent/prompt.py` |
 | Opening hours, slot length, services | `agent/booking.py` |
-| Storage (Google Calendar, Postgres, CRM) | Replace `AppointmentBook` in `agent/booking.py` |
-| New capabilities (reschedule, cancel, SMS confirmation) | Add a tool in `agent/tools.py` |
+| Storage (Google Calendar, Postgres, your CRM) | Replace `AppointmentBook` in `agent/booking.py` |
+| New abilities (reschedule, cancel, SMS confirmation) | Add a tool in `agent/tools.py` |
 | Voice, model, language | `.env` and `agent/bot.py` |
 
-> **Note:** Appointments are stored in memory and reset when the server restarts. This keeps the demo free of dependencies. Add persistent storage before using it with real customers.
+> **Important:** Appointments are stored in memory and are lost when the server restarts. This keeps the demo free of external dependencies. Connect persistent storage before using it with real customers.
+
+## Use cases
+
+The booking demo is one example. The same pipeline fits:
+
+- **Clinics and salons**: appointment booking and reminders
+- **Restaurants and retail**: order confirmation and delivery follow-ups
+- **Sales teams**: lead qualification calls
+- **Support lines**: first-level answers and call routing
+- **Collections and surveys**: polite outbound calls in the customer's own language
 
 ## Testing
 
@@ -117,7 +178,16 @@ Then, in the Telnyx portal:
 pytest
 ```
 
-Tests cover the booking rules and tool handlers and need no API keys.
+The tests cover the booking rules and the tool handlers. They run without any API keys.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Phone call connects but there is silence | Confirm the tunnel is running and the TeXML voice URL points to the current tunnel host. Free tunnel URLs change on restart. |
+| Telnyx cannot reach the server | The URL must be public and use HTTPS. `localhost` will not work for phone calls. |
+| Agent does not respond in the browser | Check that your Soniox and OpenAI keys are set in `.env`, and allow microphone access in the browser. |
+| Bookings disappear | Expected. Storage is in memory by default, so restarting the server clears it. |
 
 ## Project structure
 
@@ -132,6 +202,17 @@ agent/prompt.py      receptionist persona and instructions
 agent/captions.py    live transcript and translations
 tests/               booking and tool tests
 ```
+
+## Roadmap ideas
+
+Natural next steps if you want to take this further:
+
+- Persistent storage (database or calendar integration)
+- Rescheduling and cancellation tools
+- SMS or WhatsApp confirmations after booking
+- Outbound reminder calls
+- Multi-business support with per-number configuration
+- Call logging and analytics
 
 ## License
 
