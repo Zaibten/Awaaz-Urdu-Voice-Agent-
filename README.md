@@ -39,7 +39,7 @@ Most small businesses in Pakistan run on phone calls, and most calls are routine
 
 It is a lean, working reference for building **real-time voice agents over a phone line**. Audio flows through telephony, speech recognition, an LLM that can use tools, and speech synthesis, all streamed so replies start quickly and callers can interrupt at any moment.
 
-The included demo is a receptionist for a fictional dental clinic in Karachi. Swap the prompt and the booking logic, and the same foundation serves many other businesses.
+The included demo is a dental clinic receptionist in Karachi, but it's fictional. Change the prompt and the booking logic, and the same foundation can serve many other businesses.
 
 ## Features
 
